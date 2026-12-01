@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const port = Number(process.env.RUTINA_PORT ?? 8787);
 const runtime = resolve(process.env.RUTINA_RUNTIME ?? "./runtime");
@@ -83,7 +84,7 @@ function modelMessages(input) {
 
 async function localRuntime() {
   const importer = createRequire(resolve(runtime, "package.json"));
-  const sdk = await import(importer.resolve("node-llama-cpp"));
+  const sdk = await import(pathToFileURL(importer.resolve("node-llama-cpp")).href);
   return { sdk, llama: await sdk.getLlama({ gpu: false }) };
 }
 
