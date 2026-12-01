@@ -7,13 +7,13 @@
   <meta name="theme-color" content="#163b30">
   <title>рутина.ии — чат с ИИ</title>
   <link rel="icon" href="./logo.png">
-  <link rel="stylesheet" href="./style.css?v=rutina-1">
-  <script type="module" src="./app.js?v=rutina-1"></script>
+  <link rel="stylesheet" href="./style.css?v=server-1">
+  <script type="module" src="./app.js?v=server-1"></script>
 </head>
 <body>
   <header class="top">
     <a class="brand" href="./" aria-label="рутина.ии — главная"><img src="./logo.png" width="36" height="36" alt=""><span>рутина<span class="brand-accent">.ии</span></span></a>
-    <div class="top-right"><span class="privacy"><i></i> На устройстве</span><button type="button" class="new" id="new">＋ Новый чат</button></div>
+    <div class="top-right"><button type="button" class="new" id="server-open">Сервер</button><button type="button" class="new" id="new">＋ Новый чат</button></div>
   </header>
   <main>
     <section id="conversation" class="conversation" aria-label="Диалог">
@@ -49,5 +49,16 @@
       <p class="status" id="status" role="status">При первом запросе скачаются файлы выбранной модели. API-ключ не нужен.</p>
     </section>
   </main>
+  <dialog id="server-dialog">
+    <form id="server-form">
+      <h2>Подключить сервер</h2>
+      <label for="server-address">Адрес сервера</label>
+      <input id="server-address" type="url" value="http://127.0.0.1:8787" required>
+      <label for="server-token">Ключ доступа, если задан</label>
+      <input id="server-token" type="password" autocomplete="off">
+      <p id="server-status" role="status"></p>
+      <div class="server-actions"><button type="button" id="server-close">Закрыть</button><button type="submit" id="server-connect">Подключить</button></div>
+    </form>
+  </dialog>
 </body>
 </html>

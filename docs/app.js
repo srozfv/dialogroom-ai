@@ -1,4 +1,5 @@
 import { reply, models } from "./local.js?v=rutina-1";
+import { connectServer } from "./server.js?v=server-1";
 
 const byId = id => document.getElementById(id);
 const form = byId("form");
@@ -17,6 +18,10 @@ const styles = {
 let mode = "chat";
 let busy = false;
 let history = [];
+let server;
+const serverModels = new Map();
+const modelLabel = id => serverModels.get(id) ?? models[id].label;
+const isServer = id => id.startsWith("server:");
 
 function status(text, error = false) {
   byId("status").textContent = text;
@@ -43,11 +48,15 @@ function card(container, name, text, isUser = false) {
 
 function setBusy(value) {
   busy = value;
-  for (const control of [send, primary, secondary, byId("style"), byId("new"), ...modes]) control.disabled = value;
+  for (const control of [send, primary, secondary, byId("style"), byId("new"), byId("server-open"), ...modes]) control.disabled = value;
   send.textContent = value ? "Готовим ответ…" : "Отправить";
 }
 
 function refreshHint() {
+  if (isServer(primary.value) || (mode === "compare" && isServer(secondary.value))) {
+    status("Запросы к серверным моделям отправляются на подключённый сервер.");
+    return;
+  }
   const hint = primary.value === "gpu" || (mode === "compare" && secondary.value === "gpu")
     ? "Модель 1.5B требует WebGPU. При первом запуске нужно скачать её файлы."
     : "При первом запросе скачаются файлы выбранной модели. API-ключ не нужен.";
@@ -67,7 +76,9 @@ function setMode(value) {
 
 async function generate(view, model, input) {
   try {
-    const answer = await reply(model, input, text => status(models[model].label + " · " + text));
+    const answer = isServer(model)
+      ? await server.reply(model, input)
+      : await reply(model, input, text => status(modelLabel(model) + " · " + text));
     if (!answer?.trim()) throw new Error("Модель вернула пустой ответ. Попробуй уточнить запрос.");
     view.content.textContent = answer.trim();
     scrollToLatest();
@@ -93,7 +104,7 @@ form.addEventListener("submit", async event => {
   try {
     if (mode === "chat") {
       const selected = primary.value;
-      const view = card(log, models[selected].label, "Подготовка модели…");
+      const view = card(log, modelLabel(selected), "Подготовка модели…");
       const answer = await generate(view, selected, input(byId("style").value, history));
       if (answer) history = [...history, user, { role: "assistant", content: answer }].slice(-4);
       else if (!prompt.value) prompt.value = text;
@@ -103,8 +114,8 @@ form.addEventListener("submit", async event => {
       pair.className = "comparison";
       log.append(pair);
       const sameModel = primary.value === secondary.value;
-      const left = card(pair, models[primary.value].label + (sameModel ? " · подробно" : ""), "Подготовка модели…");
-      const right = card(pair, models[secondary.value].label + (sameModel ? " · кратко" : ""), "Ожидает запуска…");
+      const left = card(pair, modelLabel(primary.value) + (sameModel ? " · подробно" : ""), "Подготовка модели…");
+      const right = card(pair, modelLabel(secondary.value) + (sameModel ? " · кратко" : ""), "Ожидает запуска…");
       const first = await generate(left, primary.value, input(sameModel ? "detailed" : "balanced"));
       right.content.textContent = "Подготовка модели…";
       const second = await generate(right, secondary.value, input(sameModel ? "short" : "balanced"));
@@ -137,3 +148,33 @@ for (const button of document.querySelectorAll("[data-prompt]")) {
   button.addEventListener("click", () => { prompt.value = button.dataset.prompt; prompt.focus(); });
 }
 setMode("chat");
+
+const dialog = byId("server-dialog");
+byId("server-open").addEventListener("click", () => dialog.showModal());
+byId("server-close").addEventListener("click", () => dialog.close());
+byId("server-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const connect = byId("server-connect");
+  const feedback = byId("server-status");
+  connect.disabled = true;
+  feedback.textContent = "Проверяем подключение…";
+  try {
+    const next = await connectServer(byId("server-address").value.trim(), byId("server-token").value.trim());
+    server = next;
+    serverModels.clear();
+    for (const select of [primary, secondary]) {
+      for (const option of [...select.options]) if (isServer(option.value)) option.remove();
+      for (const model of next.models) select.add(new Option(model.label, model.id));
+    }
+    for (const { id, label } of next.models) serverModels.set(id, label);
+    primary.value = next.models[0].id;
+    history = [];
+    byId("server-token").value = "";
+    refreshHint();
+    dialog.close();
+  } catch (error) {
+    feedback.textContent = error.message;
+  } finally {
+    connect.disabled = false;
+  }
+});
