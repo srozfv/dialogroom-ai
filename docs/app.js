@@ -1,119 +1,116 @@
-import { localReply } from "./local.js";
+import { reply, models } from "./local.js";
 
 const byId = id => document.getElementById(id);
-const source = byId("source");
+const form = byId("form");
 const prompt = byId("prompt");
+const primary = byId("primary");
+const secondary = byId("secondary");
 const send = byId("send");
-const messages = byId("messages");
-const welcome = byId("welcome");
-const history = [];
+const modes = [...document.querySelectorAll("[data-mode]")];
+const sharedStyle = "Ты помощник сайта «рутина.ии». Давай полезные ответы на языке пользователя. ";
 const styles = {
-  balanced: ["Структурированные ответы", "Начни с главного. Для сложных вопросов добавь понятную структуру и пример."],
-  deep: ["Подробные объяснения", "Объясняй ход рассуждений через проверяемые аргументы, допущения и нюансы. Дай итог."],
-  quick: ["Краткие ответы", "Ответь коротко и по существу. Если уместно, дай до трёх конкретных шагов."]
+  balanced: "Ответь ясно и по существу.",
+  structured: "Начни с главного. Разбей сложный ответ на короткие пункты.",
+  detailed: "Объясни причины и добавь конкретный пример, если это уместно.",
+  short: "Ответь кратко. Если уместно, выдели до трёх действий."
 };
-let mode = "balanced";
+let mode = "chat";
 let busy = false;
-let gateways = {};
+let history = [];
 
 function status(text, error = false) {
   byId("status").textContent = text;
   byId("status").dataset.error = String(error);
 }
 
-function updateSource() {
-  const local = source.value === "local";
-  byId("source-note").textContent = local ? "Qwen2.5 1.5B · WebGPU" : gateways[source.value];
-  byId("side-note").textContent = local ? "Запросы обрабатываются на устройстве." : "Запросы отправляются выбранному шлюзу.";
-  if (!busy) status(local ? "При первом запросе браузер загрузит модель." : "Запросы обрабатывает модель, настроенная в шлюзе.");
-}
-
-async function loadSources() {
-  try {
-    const reply = await fetch("/api/sources");
-    if (!reply.ok) return;
-    gateways = await reply.json();
-    for (const option of source.options) {
-      if (option.value === "local") continue;
-      option.disabled = !gateways[option.value];
-      if (option.disabled) option.textContent += " · не настроен";
-    }
-  } catch {
-    // The local model can still run when the site API is unavailable.
-  }
-}
-
 function scrollToLatest() {
-  const conversation = byId("conversation");
-  conversation.scrollTop = conversation.scrollHeight;
+  const view = byId("conversation");
+  view.scrollTop = view.scrollHeight;
 }
 
-function addMessage(role, text, label) {
-  const card = document.createElement("article");
-  card.className = "message " + role;
+function card(container, name, text, isUser = false) {
+  const article = document.createElement("article");
+  article.className = isUser ? "message user" : "message";
   const title = document.createElement("h2");
-  title.textContent = label;
   const content = document.createElement("p");
+  title.textContent = name;
   content.textContent = text;
-  card.append(title, content);
-  messages.append(card);
+  article.append(title, content);
+  container.append(article);
   scrollToLatest();
-  return card;
-}
-
-function reset() {
-  history.length = 0;
-  messages.replaceChildren();
-  welcome.hidden = false;
-  prompt.value = "";
-  updateSource();
+  return { article, content };
 }
 
 function setBusy(value) {
   busy = value;
-  send.disabled = value;
-  source.disabled = value;
-  byId("new").disabled = value;
-  send.textContent = value ? "Ждём ответ…" : "Отправить";
+  for (const control of [send, primary, secondary, byId("style"), byId("new"), ...modes]) control.disabled = value;
+  send.textContent = value ? "Готовим ответ…" : "Отправить";
 }
 
-async function remoteReply(selected, input) {
-  const reply = await fetch("/api/chat", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ source: selected, messages: input })
-  });
-  const data = await reply.json();
-  if (!reply.ok) throw new Error(data.error ?? "Шлюз временно недоступен.");
-  return data.text;
+function refreshHint() {
+  const hint = primary.value === "gpu" || (mode === "compare" && secondary.value === "gpu")
+    ? "Модель 1.5B требует WebGPU. При первом запуске нужно скачать её файлы."
+    : "При первом запросе скачаются файлы выбранной модели. API-ключ не нужен.";
+  status(hint);
 }
 
-byId("form").addEventListener("submit", async event => {
+function setMode(value) {
+  if (value !== mode) history = [];
+  mode = value;
+  const compare = mode === "compare";
+  byId("secondary-field").hidden = !compare;
+  byId("style-field").hidden = compare;
+  primary.options[0].textContent = compare ? "Qwen2.5 0.5B · подробно" : "Qwen2.5 0.5B";
+  for (const button of modes) button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+  refreshHint();
+}
+
+async function generate(view, model, input) {
+  try {
+    const answer = await reply(model, input, text => status(models[model].label + " · " + text));
+    if (!answer?.trim()) throw new Error("Модель вернула пустой ответ. Попробуй уточнить запрос.");
+    view.content.textContent = answer.trim();
+    scrollToLatest();
+    return answer.trim();
+  } catch (error) {
+    view.content.textContent = error.message || "Не удалось получить ответ.";
+    view.article.dataset.error = "true";
+    return "";
+  }
+}
+
+form.addEventListener("submit", async event => {
   event.preventDefault();
   const text = prompt.value.trim();
   if (busy || !text) return;
-  const selected = source.value;
-  const request = { role: "user", content: text };
-  const system = { role: "system", content: "Ты помощник сайта «Диалог». Отвечай на языке пользователя. " + styles[mode][1] };
-  const input = [system, ...history.slice(-6), request];
-  const model = selected === "local" ? "Qwen2.5 1.5B" : gateways[selected];
   setBusy(true);
   prompt.value = "";
-  welcome.hidden = true;
-  const userCard = addMessage("user", text, "Ты");
+  byId("welcome").hidden = true;
+  const log = byId("messages");
+  card(log, "Ты", text, true);
+  const user = { role: "user", content: text };
+  const input = (style, prior = []) => [{ role: "system", content: sharedStyle + styles[style] }, ...prior, user];
   try {
-    status("Готовим ответ…");
-    const answer = selected === "local" ? await localReply(input, status) : await remoteReply(selected, input);
-    if (!answer?.trim()) throw new Error("Модель вернула пустой ответ. Попробуй ещё раз.");
-    history.push(request, { role: "assistant", content: answer });
-    if (history.length > 6) history.splice(0, 2);
-    addMessage("assistant", answer, model);
-    status("Ответ готов.");
-  } catch (error) {
-    userCard.remove();
-    welcome.hidden = messages.childElementCount > 0;
-    if (!prompt.value) prompt.value = text;
-    status(error.message || "Не удалось получить ответ.", true);
+    if (mode === "chat") {
+      const selected = primary.value;
+      const view = card(log, models[selected].label, "Подготовка модели…");
+      const answer = await generate(view, selected, input(byId("style").value, history));
+      if (answer) history = [...history, user, { role: "assistant", content: answer }].slice(-4);
+      else if (!prompt.value) prompt.value = text;
+      status(answer ? "Ответ готов." : "Ответ не получен. Запрос можно отправить повторно.", !answer);
+    } else {
+      const pair = document.createElement("div");
+      pair.className = "comparison";
+      log.append(pair);
+      const sameModel = primary.value === secondary.value;
+      const left = card(pair, models[primary.value].label + (sameModel ? " · подробно" : ""), "Подготовка модели…");
+      const right = card(pair, models[secondary.value].label + (sameModel ? " · кратко" : ""), "Ожидает запуска…");
+      const first = await generate(left, primary.value, input(sameModel ? "detailed" : "balanced"));
+      right.content.textContent = "Подготовка модели…";
+      const second = await generate(right, secondary.value, input(sameModel ? "short" : "balanced"));
+      if (!first && !second && !prompt.value) prompt.value = text;
+      status(first && second ? "Два ответа готовы." : "Один или оба ответа не получены.", !(first && second));
+    }
   } finally {
     setBusy(false);
   }
@@ -122,21 +119,21 @@ byId("form").addEventListener("submit", async event => {
 prompt.addEventListener("keydown", event => {
   if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
     event.preventDefault();
-    byId("form").requestSubmit();
+    form.requestSubmit();
   }
 });
-source.addEventListener("change", reset);
-byId("new").addEventListener("click", () => { reset(); prompt.focus(); });
-for (const button of document.querySelectorAll("[data-mode]")) {
-  button.addEventListener("click", () => {
-    mode = button.dataset.mode;
-    for (const option of document.querySelectorAll("[data-mode]")) {
-      option.setAttribute("aria-pressed", String(option === button));
-    }
-    byId("mode-note").textContent = styles[mode][0];
-  });
-}
+byId("new").addEventListener("click", () => {
+  history = [];
+  byId("messages").replaceChildren();
+  byId("welcome").hidden = false;
+  prompt.value = "";
+  refreshHint();
+  prompt.focus();
+});
+primary.addEventListener("change", () => { history = []; refreshHint(); });
+secondary.addEventListener("change", refreshHint);
+for (const button of modes) button.addEventListener("click", () => setMode(button.dataset.mode));
 for (const button of document.querySelectorAll("[data-prompt]")) {
   button.addEventListener("click", () => { prompt.value = button.dataset.prompt; prompt.focus(); });
 }
-for (const option of source.options) if (option.disabled) option.textContent += " · нужен сервер";
+setMode("chat");

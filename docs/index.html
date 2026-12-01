@@ -3,58 +3,51 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="ИИ-чат с несколькими стилями ответа и локальной моделью без API-ключа.">
-  <title>Диалог — ИИ-чат</title>
+  <meta name="description" content="Рутина.ии — бесплатный чат с локальными ИИ-моделями.">
+  <meta name="theme-color" content="#163b30">
+  <title>рутина.ии — чат с ИИ</title>
+  <link rel="icon" href="./logo.png">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
-  <aside class="sidebar">
-    <div class="brand"><span class="mark" aria-hidden="true">✳</span> Диалог<span class="brand-dot">.</span></div>
-    <button id="new" class="new" type="button"><span aria-hidden="true">＋</span> Новый чат</button>
-    <div class="sources">
-      <label class="section-label" for="source">Источник ответов</label>
-      <select id="source">
-        <option value="local">На устройстве</option>
-        <option value="new-api" disabled>New API</option>
-        <option value="inference" disabled>Inference Gateway</option>
-        <option value="free-llm" disabled>Free LLM Gateway</option>
-      </select>
-      <p id="source-note">Qwen2.5 1.5B · WebGPU</p>
-    </div>
-    <div class="side-footer"><span aria-hidden="true">◈</span> <span id="side-note">Запросы обрабатываются на устройстве.</span></div>
-  </aside>
+  <header class="top">
+    <a class="brand" href="./" aria-label="рутина.ии — главная"><img src="./logo.png" width="36" height="36" alt=""><span>рутина<span class="brand-accent">.ии</span></span></a>
+    <div class="top-right"><span class="privacy"><i></i> На устройстве</span><button type="button" class="new" id="new">＋ Новый чат</button></div>
+  </header>
   <main>
-    <header class="mode-bar">
-      <span class="section-label" id="style-label">Стиль ответа</span>
-      <div id="modes" role="group" aria-labelledby="style-label">
-        <button type="button" data-mode="balanced" aria-pressed="true"><span aria-hidden="true">✦</span> ChatGPT</button>
-        <button type="button" data-mode="deep" aria-pressed="false"><span aria-hidden="true">✺</span> Claude</button>
-        <button type="button" data-mode="quick" aria-pressed="false"><span aria-hidden="true">✧</span> Gemini</button>
-      </div>
-      <span id="mode-note">Структурированные ответы</span>
-    </header>
-    <section class="conversation" aria-label="Чат" id="conversation">
-      <div id="welcome">
-        <div class="hero-icon" aria-hidden="true">✳</div>
+    <section id="conversation" class="conversation" aria-label="Диалог">
+      <div id="welcome" class="welcome">
+        <img src="./logo.png" width="58" height="58" alt="" class="welcome-logo">
         <h1>С чего начнём<span>?</span></h1>
-        <p>Задай вопрос или выбери идею для первого сообщения.</p>
-        <div class="suggestions">
-          <button type="button" data-prompt="Придумай пять идей для короткого видео о приложении для поиска фильмов."><span aria-hidden="true">✸</span><strong>Придумать идеи</strong><small>5 сюжетов для короткого видео</small></button>
-          <button type="button" data-prompt="Помоги написать короткое деловое письмо с предложением о сотрудничестве."><span aria-hidden="true">✎</span><strong>Написать текст</strong><small>Письмо о сотрудничестве</small></button>
-          <button type="button" data-prompt="Объясни простыми словами, как работает рекомендательная система."><span aria-hidden="true">◎</span><strong>Разобраться в теме</strong><small>Как работают рекомендации</small></button>
+        <p>Попроси ИИ помочь с текстом, идеями или делами.</p>
+        <div class="ideas" aria-label="Примеры запросов">
+          <button type="button" data-prompt="Напиши короткое вежливое письмо о переносе встречи на завтра."><span aria-hidden="true">✎</span> Написать текст</button>
+          <button type="button" data-prompt="Предложи три идеи для короткого ролика о том, как выбирать фильмы."><span aria-hidden="true">✦</span> Найти идею</button>
+          <button type="button" data-prompt="Объясни простыми словами, как работает рекомендательная система."><span aria-hidden="true">◎</span> Разобраться в теме</button>
         </div>
       </div>
-      <div id="messages" role="log" aria-live="polite"></div>
+      <div id="messages" class="messages"></div>
     </section>
-    <div class="composer-area">
+    <section class="compose" aria-label="Запрос">
+      <div class="mode-switch" role="group" aria-label="Режим чата">
+        <button type="button" data-mode="chat" aria-pressed="true">Чат</button>
+        <button type="button" data-mode="compare" aria-pressed="false">Сравнить ответы</button>
+      </div>
       <form id="form">
         <label class="sr-only" for="prompt">Сообщение</label>
         <textarea id="prompt" rows="2" maxlength="1600" placeholder="Напиши сообщение…" required></textarea>
-        <button id="send" type="submit">Отправить</button>
+        <div class="controls">
+          <div class="selectors">
+            <label><span class="sr-only">Модель</span><select id="primary"><option value="cpu">Qwen2.5 0.5B</option><option value="gpu">Qwen2.5 1.5B · WebGPU</option></select></label>
+            <label id="style-field"><span class="sr-only">Стиль ответа</span><select id="style"><option value="balanced">Обычный стиль</option><option value="structured">В стиле ChatGPT</option><option value="detailed">В стиле Claude</option><option value="short">В стиле Gemini</option></select></label>
+            <label id="secondary-field" hidden><span class="sr-only">Вторая модель</span><select id="secondary"><option value="cpu">Qwen2.5 0.5B · кратко</option><option value="gpu">Qwen2.5 1.5B · WebGPU</option></select></label>
+          </div>
+          <button id="send" type="submit">Отправить</button>
+        </div>
       </form>
-      <p id="status" role="status">При первом запросе браузер загрузит модель.</p>
-    </div>
+      <p class="status" id="status" role="status">При первом запросе скачаются файлы выбранной модели. API-ключ не нужен.</p>
+    </section>
   </main>
 </body>
 </html>
