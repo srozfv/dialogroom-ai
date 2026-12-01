@@ -31,22 +31,22 @@ function isMessage(item, index) {
 
 async function chat(request, env) {
   const origin = request.headers.get("origin");
-  if (origin && new URL(request.url).origin !== origin) return json({ error: "����� ������ ��� � ��࠭��� ��." }, 403);
-  if (!request.headers.get("content-type")?.startsWith("application/json")) return json({ error: "��������� JSON." }, 415);
+  if (origin && new URL(request.url).origin !== origin) return json({ error: "Запрос должен идти со страницы чата." }, 403);
+  if (!request.headers.get("content-type")?.startsWith("application/json")) return json({ error: "Ожидается JSON." }, 415);
   const raw = await request.text();
-  if (raw.length > 48_000) return json({ error: "������ ᫨誮� ������. ��筨 ���� ��." }, 413);
+  if (raw.length > 48_000) return json({ error: "Диалог слишком длинный. Начни новый чат." }, 413);
   let input;
   try {
     input = JSON.parse(raw);
   } catch {
-    return json({ error: "�� 㤠���� ������ �����." }, 400);
+    return json({ error: "Не удалось прочитать запрос." }, 400);
   }
   if (!input || !Array.isArray(input.messages) || input.messages.length < 2 || input.messages.length > 8 ||
       !input.messages.every(isMessage) || input.messages.at(-1).role !== "user") {
-    return json({ error: "�஢��� �ଠ� ᮮ�饭��." }, 400);
+    return json({ error: "Проверь формат сообщений." }, 400);
   }
   const gateway = Object.hasOwn(gateways, input.source) && configured(env, gateways[input.source]);
-  if (!gateway) return json({ error: "��� �� ��� �� ����஥�." }, 503);
+  if (!gateway) return json({ error: "Этот шлюз ещё не настроен." }, 503);
   const headers = { "content-type": "application/json" };
   if (gateway.key) headers.authorization = "Bearer " + gateway.key;
   let response;
@@ -63,14 +63,14 @@ async function chat(request, env) {
         stream: false
       })
     });
-    if (response.status === 429) return json({ error: "��� ���௠� �����. �롥� ������ �� ���ன�⢥ ��� ���஡� �����." }, 429);
-    if (!response.ok) return json({ error: "��� �⪫���� �����. �஢��� ��� ���� � ��� ������." }, 502);
+    if (response.status === 429) return json({ error: "Шлюз исчерпал лимит. Выбери модель на устройстве или попробуй позже." }, 429);
+    if (!response.ok) return json({ error: "Шлюз отклонил запрос. Проверь его ключ и имя модели." }, 502);
     const result = await response.json();
     const text = result.choices?.[0]?.message?.content;
-    if (typeof text !== "string" || !text.trim()) return json({ error: "��� ���� ���⮩ �⢥�." }, 502);
+    if (typeof text !== "string" || !text.trim()) return json({ error: "Шлюз вернул пустой ответ." }, 502);
     return json({ text });
   } catch {
-    return json({ error: "��� ������㯥� ��� ᫨誮� ����� �⢥砥�." }, 502);
+    return json({ error: "Шлюз недоступен или слишком долго отвечает." }, 502);
   }
 }
 

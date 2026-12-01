@@ -12,7 +12,7 @@ const env = {
   FREE_LLM_GATEWAY_MODEL: "qwen",
   FREE_LLM_GATEWAY_KEY: "free-key"
 };
-const input = [{ role: "system", content: "�⨫�" }, { role: "user", content: "�ਢ��" }];
+const input = [{ role: "system", content: "Стиль" }, { role: "user", content: "Привет" }];
 const request = (path, body) => new Request("https://chat.example" + path, body && {
   method: "POST",
   headers: { "content-type": "application/json" },
@@ -42,12 +42,12 @@ for (const [source, url, key, model] of [
     const body = JSON.parse(options.body);
     assert.equal(body.model, model);
     assert.deepEqual(body.messages, input);
-    return Response.json({ choices: [{ message: { content: "�⢥�" } }] });
+    return Response.json({ choices: [{ message: { content: "Ответ" } }] });
   };
   const result = await worker.fetch(request("/api/chat", { source, model: "ignored", messages: input }), env);
   assert.equal(called, true);
   assert.equal(result.status, 200);
-  assert.deepEqual(await result.json(), { text: "�⢥�" });
+  assert.deepEqual(await result.json(), { text: "Ответ" });
 }
 globalThis.fetch = async () => new Response(null, { status: 429 });
 assert.equal((await worker.fetch(request("/api/chat", { source: "new-api", messages: input }), env)).status, 429);

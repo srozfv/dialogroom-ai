@@ -8,9 +8,9 @@ const messages = byId("messages");
 const welcome = byId("welcome");
 const history = [];
 const styles = {
-  balanced: ["�������஢���� �⢥��", "��筨 � ��������. ��� ᫮���� ����ᮢ ������ ������� �������� � �ਬ��."],
-  deep: ["���஡�� ����᭥���", "������ 室 ���㦤���� �१ �஢��塞� ��㬥���, ����饭�� � ���. ��� �⮣."],
-  quick: ["��⪨� �⢥��", "�⢥�� ���⪮ � �� ������. �᫨ 㬥�⭮, ��� �� ���� �������� 蠣��."]
+  balanced: ["Структурированные ответы", "Начни с главного. Для сложных вопросов добавь понятную структуру и пример."],
+  deep: ["Подробные объяснения", "Объясняй ход рассуждений через проверяемые аргументы, допущения и нюансы. Дай итог."],
+  quick: ["Краткие ответы", "Ответь коротко и по существу. Если уместно, дай до трёх конкретных шагов."]
 };
 let mode = "balanced";
 let busy = false;
@@ -23,9 +23,9 @@ function status(text, error = false) {
 
 function updateSource() {
   const local = source.value === "local";
-  byId("source-note").textContent = local ? "Qwen2.5 1.5B � WebGPU" : gateways[source.value];
-  byId("side-note").textContent = local ? "������ ��ࠡ��뢠���� �� ���ன�⢥." : "������ ��ࠢ������ ��࠭���� ���.";
-  if (!busy) status(local ? "�� ��ࢮ� ����� ��㧥� ����㧨� ������." : "������ ��ࠡ��뢠�� ������, ����஥���� � �.");
+  byId("source-note").textContent = local ? "Qwen2.5 1.5B · WebGPU" : gateways[source.value];
+  byId("side-note").textContent = local ? "Запросы обрабатываются на устройстве." : "Запросы отправляются выбранному шлюзу.";
+  if (!busy) status(local ? "При первом запросе браузер загрузит модель." : "Запросы обрабатывает модель, настроенная в шлюзе.");
 }
 
 async function loadSources() {
@@ -36,7 +36,7 @@ async function loadSources() {
     for (const option of source.options) {
       if (option.value === "local") continue;
       option.disabled = !gateways[option.value];
-      if (option.disabled) option.textContent += " � �� ����஥�";
+      if (option.disabled) option.textContent += " · не настроен";
     }
   } catch {
     // The local model can still run when the site API is unavailable.
@@ -74,7 +74,7 @@ function setBusy(value) {
   send.disabled = value;
   source.disabled = value;
   byId("new").disabled = value;
-  send.textContent = value ? "��� �⢥�:" : "��ࠢ���";
+  send.textContent = value ? "Ждём ответ…" : "Отправить";
 }
 
 async function remoteReply(selected, input) {
@@ -84,7 +84,7 @@ async function remoteReply(selected, input) {
     body: JSON.stringify({ source: selected, messages: input })
   });
   const data = await reply.json();
-  if (!reply.ok) throw new Error(data.error ?? "��� �६���� ������㯥�.");
+  if (!reply.ok) throw new Error(data.error ?? "Шлюз временно недоступен.");
   return data.text;
 }
 
@@ -94,26 +94,26 @@ byId("form").addEventListener("submit", async event => {
   if (busy || !text) return;
   const selected = source.value;
   const request = { role: "user", content: text };
-  const system = { role: "system", content: "�� ����魨� ᠩ� <������>. �⢥砩 �� �몥 ���짮��⥫�. " + styles[mode][1] };
+  const system = { role: "system", content: "Ты помощник сайта «Диалог». Отвечай на языке пользователя. " + styles[mode][1] };
   const input = [system, ...history.slice(-6), request];
   const model = selected === "local" ? "Qwen2.5 1.5B" : gateways[selected];
   setBusy(true);
   prompt.value = "";
   welcome.hidden = true;
-  const userCard = addMessage("user", text, "��");
+  const userCard = addMessage("user", text, "Ты");
   try {
-    status("��⮢�� �⢥�:");
+    status("Готовим ответ…");
     const answer = selected === "local" ? await localReply(input, status) : await remoteReply(selected, input);
-    if (!answer?.trim()) throw new Error("������ ���㫠 ���⮩ �⢥�. ���஡� ��� ࠧ.");
+    if (!answer?.trim()) throw new Error("Модель вернула пустой ответ. Попробуй ещё раз.");
     history.push(request, { role: "assistant", content: answer });
     if (history.length > 6) history.splice(0, 2);
     addMessage("assistant", answer, model);
-    status("�⢥� ��⮢.");
+    status("Ответ готов.");
   } catch (error) {
     userCard.remove();
     welcome.hidden = messages.childElementCount > 0;
     if (!prompt.value) prompt.value = text;
-    status(error.message || "�� 㤠���� ������� �⢥�.", true);
+    status(error.message || "Не удалось получить ответ.", true);
   } finally {
     setBusy(false);
   }
@@ -139,4 +139,4 @@ for (const button of document.querySelectorAll("[data-mode]")) {
 for (const button of document.querySelectorAll("[data-prompt]")) {
   button.addEventListener("click", () => { prompt.value = button.dataset.prompt; prompt.focus(); });
 }
-for (const option of source.options) if (option.disabled) option.textContent += " � �㦥� �ࢥ�";
+for (const option of source.options) if (option.disabled) option.textContent += " · нужен сервер";

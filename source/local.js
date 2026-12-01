@@ -4,18 +4,18 @@ let enginePromise;
 
 async function loadEngine(status) {
   if (!navigator.gpu || !(await navigator.gpu.requestAdapter())) {
-    throw new Error("��� �����쭮� ������ �㦥� ��㧥� � ���ன�⢮ � �����প�� WebGPU.");
+    throw new Error("Для локальной модели нужен браузер и устройство с поддержкой WebGPU.");
   }
-  status("������砥� �������� ������:");
+  status("Подключаем локальную модель…");
   try {
     const { CreateMLCEngine } = await import(runtimeUrl);
     return await CreateMLCEngine(modelId, {
       initProgressCallback: ({ progress }) => {
-        status(`�����⮢�� ������ � ${Math.round(progress * 100)}%`);
+        status(`Подготовка модели · ${Math.round(progress * 100)}%`);
       }
     });
   } catch {
-    throw new Error("�� 㤠���� ����㧨�� �������� ������. �஢��� ���୥� � ����㯭�� ������, ��⥬ �����.");
+    throw new Error("Не удалось загрузить локальную модель. Проверь интернет и доступную память, затем повтори.");
   }
 }
 
@@ -27,11 +27,11 @@ export async function localReply(messages, status) {
     });
   }
   const engine = await enginePromise;
-  status("������ ���� �⢥�:");
+  status("Модель пишет ответ…");
   try {
     const result = await engine.chat.completions.create({ messages, max_tokens: 480, temperature: 0.6 });
     return result.choices[0]?.message?.content;
   } catch {
-    throw new Error("������ �� ᬮ��� �������� �⢥�. ���஡� ᮪���� ᮮ�饭�� ��� ����� ���� ��.");
+    throw new Error("Модель не смогла завершить ответ. Попробуй сократить сообщение или начать новый чат.");
   }
 }

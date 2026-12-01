@@ -3,57 +3,57 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="��-�� � ��᪮�쪨�� �⨫ﬨ �⢥� � �����쭮� ������� ��� API-����.">
-  <title>������ - ��-��</title>
+  <meta name="description" content="ИИ-чат с несколькими стилями ответа и локальной моделью без API-ключа.">
+  <title>Диалог — ИИ-чат</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
   <aside class="sidebar">
-    <div class="brand"><span class="mark" aria-hidden="true">?</span> ������<span class="brand-dot">.</span></div>
-    <button id="new" class="new" type="button"><span aria-hidden="true">+</span> ���� ��</button>
+    <div class="brand"><span class="mark" aria-hidden="true">✳</span> Диалог<span class="brand-dot">.</span></div>
+    <button id="new" class="new" type="button"><span aria-hidden="true">＋</span> Новый чат</button>
     <div class="sources">
-      <label class="section-label" for="source">���筨� �⢥⮢</label>
+      <label class="section-label" for="source">Источник ответов</label>
       <select id="source">
-        <option value="local">�� ���ன�⢥</option>
+        <option value="local">На устройстве</option>
         <option value="new-api" disabled>New API</option>
         <option value="inference" disabled>Inference Gateway</option>
         <option value="free-llm" disabled>Free LLM Gateway</option>
       </select>
-      <p id="source-note">Qwen2.5 1.5B � WebGPU</p>
+      <p id="source-note">Qwen2.5 1.5B · WebGPU</p>
     </div>
-    <div class="side-footer"><span aria-hidden="true">?</span> <span id="side-note">������ ��ࠡ��뢠���� �� ���ன�⢥.</span></div>
+    <div class="side-footer"><span aria-hidden="true">◈</span> <span id="side-note">Запросы обрабатываются на устройстве.</span></div>
   </aside>
   <main>
     <header class="mode-bar">
-      <span class="section-label" id="style-label">�⨫� �⢥�</span>
+      <span class="section-label" id="style-label">Стиль ответа</span>
       <div id="modes" role="group" aria-labelledby="style-label">
-        <button type="button" data-mode="balanced" aria-pressed="true"><span aria-hidden="true">?</span> ChatGPT</button>
-        <button type="button" data-mode="deep" aria-pressed="false"><span aria-hidden="true">?</span> Claude</button>
-        <button type="button" data-mode="quick" aria-pressed="false"><span aria-hidden="true">?</span> Gemini</button>
+        <button type="button" data-mode="balanced" aria-pressed="true"><span aria-hidden="true">✦</span> ChatGPT</button>
+        <button type="button" data-mode="deep" aria-pressed="false"><span aria-hidden="true">✺</span> Claude</button>
+        <button type="button" data-mode="quick" aria-pressed="false"><span aria-hidden="true">✧</span> Gemini</button>
       </div>
-      <span id="mode-note">�������஢���� �⢥��</span>
+      <span id="mode-note">Структурированные ответы</span>
     </header>
-    <section class="conversation" aria-label="���" id="conversation">
+    <section class="conversation" aria-label="Чат" id="conversation">
       <div id="welcome">
-        <div class="hero-icon" aria-hidden="true">?</div>
-        <h1>� 祣� ����<span>?</span></h1>
-        <p>����� ����� ��� �롥� ���� ��� ��ࢮ�� ᮮ�饭��.</p>
+        <div class="hero-icon" aria-hidden="true">✳</div>
+        <h1>С чего начнём<span>?</span></h1>
+        <p>Задай вопрос или выбери идею для первого сообщения.</p>
         <div class="suggestions">
-          <button type="button" data-prompt="�ਤ㬠� ���� ���� ��� ���⪮�� ����� � �ਫ������ ��� ���᪠ 䨫쬮�."><span aria-hidden="true">?</span><strong>�ਤ㬠�� ����</strong><small>5 �⮢ ��� ���⪮�� �����</small></button>
-          <button type="button" data-prompt="������ ������� ���⪮� ������� ���쬮 � �।�������� � ���㤭���⢥."><span aria-hidden="true">?</span><strong>������� ⥪��</strong><small>���쬮 � ���㤭���⢥</small></button>
-          <button type="button" data-prompt="����᭨ ����묨 ᫮����, ��� ࠡ�⠥� ४������⥫쭠� ��⥬�."><span aria-hidden="true">?</span><strong>���������� � ⥬�</strong><small>��� ࠡ���� ४������樨</small></button>
+          <button type="button" data-prompt="Придумай пять идей для короткого видео о приложении для поиска фильмов."><span aria-hidden="true">✸</span><strong>Придумать идеи</strong><small>5 сюжетов для короткого видео</small></button>
+          <button type="button" data-prompt="Помоги написать короткое деловое письмо с предложением о сотрудничестве."><span aria-hidden="true">✎</span><strong>Написать текст</strong><small>Письмо о сотрудничестве</small></button>
+          <button type="button" data-prompt="Объясни простыми словами, как работает рекомендательная система."><span aria-hidden="true">◎</span><strong>Разобраться в теме</strong><small>Как работают рекомендации</small></button>
         </div>
       </div>
       <div id="messages" role="log" aria-live="polite"></div>
     </section>
     <div class="composer-area">
       <form id="form">
-        <label class="sr-only" for="prompt">����饭��</label>
-        <textarea id="prompt" rows="2" maxlength="1600" placeholder="����� ᮮ�饭��:" required></textarea>
-        <button id="send" type="submit">��ࠢ���</button>
+        <label class="sr-only" for="prompt">Сообщение</label>
+        <textarea id="prompt" rows="2" maxlength="1600" placeholder="Напиши сообщение…" required></textarea>
+        <button id="send" type="submit">Отправить</button>
       </form>
-      <p id="status" role="status">�� ��ࢮ� ����� ��㧥� ����㧨� ������.</p>
+      <p id="status" role="status">При первом запросе браузер загрузит модель.</p>
     </div>
   </main>
 </body>
