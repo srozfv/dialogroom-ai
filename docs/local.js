@@ -8,7 +8,7 @@ let active;
 let enginePromise;
 
 function createWorker() {
-  const instance = new Worker(new URL("./model-worker.js", import.meta.url), { type: "module" });
+  const instance = new Worker(new URL("./model-worker.js?v=rutina-1", import.meta.url), { type: "module" });
   instance.onmessage = ({ data }) => {
     if (!active) return;
     if (data.type === "status") active.status(data.text);

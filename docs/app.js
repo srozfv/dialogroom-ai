@@ -1,4 +1,4 @@
-import { reply, models } from "./local.js";
+import { reply, models } from "./local.js?v=rutina-1";
 
 const byId = id => document.getElementById(id);
 const form = byId("form");
