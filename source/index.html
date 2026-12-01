@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="��-�� � ��᪮�쪨�� �⨫ﬨ �⢥� � �����쭮� ������� ��� API-����.">
+  <title>������ - ��-��</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="mark" aria-hidden="true">?</span> ������<span class="brand-dot">.</span></div>
+    <button id="new" class="new" type="button"><span aria-hidden="true">+</span> ���� ��</button>
+    <div class="sources">
+      <label class="section-label" for="source">���筨� �⢥⮢</label>
+      <select id="source">
+        <option value="local">�� ���ன�⢥</option>
+        <option value="new-api" disabled>New API</option>
+        <option value="inference" disabled>Inference Gateway</option>
+        <option value="free-llm" disabled>Free LLM Gateway</option>
+      </select>
+      <p id="source-note">Qwen2.5 1.5B � WebGPU</p>
+    </div>
+    <div class="side-footer"><span aria-hidden="true">?</span> <span id="side-note">������ ��ࠡ��뢠���� �� ���ன�⢥.</span></div>
+  </aside>
+  <main>
+    <header class="mode-bar">
+      <span class="section-label" id="style-label">�⨫� �⢥�</span>
+      <div id="modes" role="group" aria-labelledby="style-label">
+        <button type="button" data-mode="balanced" aria-pressed="true"><span aria-hidden="true">?</span> ChatGPT</button>
+        <button type="button" data-mode="deep" aria-pressed="false"><span aria-hidden="true">?</span> Claude</button>
+        <button type="button" data-mode="quick" aria-pressed="false"><span aria-hidden="true">?</span> Gemini</button>
+      </div>
+      <span id="mode-note">�������஢���� �⢥��</span>
+    </header>
+    <section class="conversation" aria-label="���" id="conversation">
+      <div id="welcome">
+        <div class="hero-icon" aria-hidden="true">?</div>
+        <h1>� 祣� ����<span>?</span></h1>
+        <p>����� ����� ��� �롥� ���� ��� ��ࢮ�� ᮮ�饭��.</p>
+        <div class="suggestions">
+          <button type="button" data-prompt="�ਤ㬠� ���� ���� ��� ���⪮�� ����� � �ਫ������ ��� ���᪠ 䨫쬮�."><span aria-hidden="true">?</span><strong>�ਤ㬠�� ����</strong><small>5 �⮢ ��� ���⪮�� �����</small></button>
+          <button type="button" data-prompt="������ ������� ���⪮� ������� ���쬮 � �।�������� � ���㤭���⢥."><span aria-hidden="true">?</span><strong>������� ⥪��</strong><small>���쬮 � ���㤭���⢥</small></button>
+          <button type="button" data-prompt="����᭨ ����묨 ᫮����, ��� ࠡ�⠥� ४������⥫쭠� ��⥬�."><span aria-hidden="true">?</span><strong>���������� � ⥬�</strong><small>��� ࠡ���� ४������樨</small></button>
+        </div>
+      </div>
+      <div id="messages" role="log" aria-live="polite"></div>
+    </section>
+    <div class="composer-area">
+      <form id="form">
+        <label class="sr-only" for="prompt">����饭��</label>
+        <textarea id="prompt" rows="2" maxlength="1600" placeholder="����� ᮮ�饭��:" required></textarea>
+        <button id="send" type="submit">��ࠢ���</button>
+      </form>
+      <p id="status" role="status">�� ��ࢮ� ����� ��㧥� ����㧨� ������.</p>
+    </div>
+  </main>
+</body>
+</html>
