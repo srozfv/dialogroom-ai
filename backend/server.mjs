@@ -2,12 +2,20 @@ import { createServer } from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import { createRequire } from "node:module";
 import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const port = Number(process.env.RUTINA_PORT ?? 8787);
 const runtime = resolve(process.env.RUTINA_RUNTIME ?? "./runtime");
 const allowedOrigin = process.env.RUTINA_ORIGIN ?? "https://srozfv.github.io";
 const accessToken = process.env.RUTINA_ACCESS_TOKEN;
+const staticTypes = new Map([
+  ["/", ["index.html", "text/html; charset=utf-8"]],
+  ...["app.js", "local.js", "server.js", "model-worker.js"].map(file => ["/" + file, [file, "text/javascript; charset=utf-8"]]),
+  ["/style.css", ["style.css", "text/css; charset=utf-8"]],
+  ["/logo.png", ["logo.png", "image/png"]]
+]);
+const localOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
 const providers = [
   ["new-api", "New API", "NEW_API"],
   ["inference", "Inference Gateway", "INFERENCE_GATEWAY"],
@@ -113,10 +121,19 @@ async function remoteAnswer(model, messages, signal) {
 
 async function handle(request, response) {
   const origin = request.headers.origin;
-  if (origin && origin !== allowedOrigin) return send(response, 403, { error: "Этот сайт не может использовать сервер." });
+  if (origin && origin !== allowedOrigin && !localOrigins.has(origin)) return send(response, 403, { error: "Этот сайт не может использовать сервер." });
   if (origin) {
-    response.setHeader("Access-Control-Allow-Origin", allowedOrigin);
+    response.setHeader("Access-Control-Allow-Origin", origin);
     response.setHeader("Vary", "Origin");
+  }
+  const path = new URL(request.url, "http://127.0.0.1").pathname;
+  const asset = staticTypes.get(path);
+  if (request.method === "GET" && asset) {
+    const [file, type] = asset;
+    const content = await readFile(new URL("../docs/" + file, import.meta.url));
+    response.writeHead(200, { "content-type": type, "x-content-type-options": "nosniff", "cache-control": "no-store" });
+    response.end(content);
+    return;
   }
   if (request.method === "OPTIONS") {
     response.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");

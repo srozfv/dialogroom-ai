@@ -18,7 +18,7 @@
 
 ## Отдельный сервер для GitHub Pages
 
-`backend/server.mjs` слушает `127.0.0.1:8787`. На сайте нажми «Сервер» и укажи его адрес. По умолчанию браузер обращается к серверу на своём компьютере.
+`backend/server.mjs` слушает `127.0.0.1:8787`. Открой [локальную версию](http://127.0.0.1:8787/) и нажми «Сервер» → «Подключить». С GitHub Pages можно подключиться через то же меню, если браузер разрешает странице обращаться к локальной сети.
 
 Для локального запуска создай каталог `runtime` и установи в него `node-llama-cpp` командой `npm install --prefix runtime node-llama-cpp@3.22.4`. Помести в этот каталог файлы `qwen2.5-0.5b-instruct-q4_k_m.gguf` и `qwen2.5-1.5b-instruct-q4_k_m.gguf` из репозиториев [Qwen 0.5B](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) и [Qwen 1.5B](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF). Запусти `node backend/server.mjs` из корня репозитория. Переменная `RUTINA_RUNTIME` позволяет указать другой путь к каталогу.
 
