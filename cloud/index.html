@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Рутина.ии — чат с облачными ИИ-моделями.">
+  <title>рутина.ии — облачный чат</title>
+  <link rel="icon" href="/logo.png">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/" aria-label="рутина.ии — главная"><img src="/logo.png" width="36" height="36" alt=""><span>рутина<span class="brand-accent">.ии</span></span></a>
+    <div class="top-right"><button type="button" class="new" id="account">История</button><button type="button" class="new" id="settings">API-ключи</button><button type="button" class="new" id="new">Новый чат</button></div>
+  </header>
+  <main>
+    <section id="conversation" class="conversation" aria-label="Диалог">
+      <div id="welcome" class="welcome">
+        <img src="/logo.png" width="58" height="58" alt="" class="welcome-logo">
+        <h1>С чего начнём<span>?</span></h1>
+        <p>Выбери облачный API и задай вопрос.</p>
+        <div class="ideas" aria-label="Примеры запросов">
+          <button type="button" data-prompt="Напиши короткое вежливое письмо о переносе встречи на завтра.">Написать текст</button>
+          <button type="button" data-prompt="Предложи три идеи для короткого видео о выборе фильмов.">Найти идею</button>
+        </div>
+      </div>
+      <div class="messages" id="messages"></div>
+    </section>
+    <section class="compose" aria-label="Запрос">
+      <form id="form">
+        <label class="sr-only" for="prompt">Сообщение</label>
+        <textarea id="prompt" rows="2" maxlength="1600" placeholder="Напиши сообщение…" required></textarea>
+        <div class="controls">
+          <div class="selectors">
+            <label for="provider" class="sr-only">Провайдер</label>
+            <select id="provider" required><option value="">Загружаем API…</option></select>
+            <label class="fallback"><input id="fallback" type="checkbox" checked> Автопереключение</label>
+          </div>
+          <button id="send" type="submit">Отправить</button>
+        </div>
+      </form>
+      <p class="status" id="status" role="status">Загружаем список API…</p>
+    </section>
+  </main>
+  <dialog id="server-dialog">
+    <form id="server-form">
+      <h2>API-ключи</h2>
+      <div id="provider-fields"></div>
+      <p id="server-status">Используй ключи проектов без платного тарифа и автопополнения. Ключи действуют до обновления страницы.</p>
+      <div class="server-actions"><button type="button" id="close">Закрыть</button><button type="submit">Сохранить</button></div>
+    </form>
+  </dialog>
+  <dialog id="history-dialog">
+    <h2>История диалогов</h2>
+    <p id="account-status" role="status"></p>
+    <a class="account-login" id="google-login" href="/api/account/google" target="_top" hidden>Войти через Google</a>
+    <div id="dialog-list"></div>
+    <div class="server-actions"><button type="button" id="logout" hidden>Выйти</button><button type="button" id="history-close">Закрыть</button></div>
+  </dialog>
+</body>
+</html>

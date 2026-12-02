@@ -3,62 +3,60 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Рутина.ии — бесплатный чат с локальными ИИ-моделями.">
-  <meta name="theme-color" content="#163b30">
-  <title>рутина.ии — чат с ИИ</title>
+  <meta name="description" content="Рутина.ии — чат с облачными ИИ-моделями.">
+  <title>рутина.ии — облачный чат</title>
   <link rel="icon" href="./logo.png">
-  <link rel="stylesheet" href="./style.css?v=server-1">
-  <script type="module" src="./app.js?v=server-1"></script>
+  <link rel="stylesheet" href="./style.css?v=pages-1">
+  <script type="module" src="./app.js?v=pages-1"></script>
 </head>
 <body>
   <header class="top">
     <a class="brand" href="./" aria-label="рутина.ии — главная"><img src="./logo.png" width="36" height="36" alt=""><span>рутина<span class="brand-accent">.ии</span></span></a>
-    <div class="top-right"><button type="button" class="new" id="server-open">Сервер</button><button type="button" class="new" id="new">＋ Новый чат</button></div>
+    <div class="top-right"><button type="button" class="new" id="account">История</button><button type="button" class="new" id="settings">API-ключи</button><button type="button" class="new" id="new">Новый чат</button></div>
   </header>
   <main>
     <section id="conversation" class="conversation" aria-label="Диалог">
       <div id="welcome" class="welcome">
         <img src="./logo.png" width="58" height="58" alt="" class="welcome-logo">
         <h1>С чего начнём<span>?</span></h1>
-        <p><a href="https://dialogroom-ai.warmtomato8.chatgpt.site/">Открыть облачный чат без запуска моделей на компьютере</a></p>
+        <p>Выбери облачный API и задай вопрос.</p>
         <div class="ideas" aria-label="Примеры запросов">
-          <button type="button" data-prompt="Напиши короткое вежливое письмо о переносе встречи на завтра."><span aria-hidden="true">✎</span> Написать текст</button>
-          <button type="button" data-prompt="Предложи три идеи для короткого ролика о том, как выбирать фильмы."><span aria-hidden="true">✦</span> Найти идею</button>
-          <button type="button" data-prompt="Объясни простыми словами, как работает рекомендательная система."><span aria-hidden="true">◎</span> Разобраться в теме</button>
+          <button type="button" data-prompt="Напиши короткое вежливое письмо о переносе встречи на завтра.">Написать текст</button>
+          <button type="button" data-prompt="Предложи три идеи для короткого видео о выборе фильмов.">Найти идею</button>
         </div>
       </div>
-      <div id="messages" class="messages"></div>
+      <div class="messages" id="messages"></div>
     </section>
     <section class="compose" aria-label="Запрос">
-      <div class="mode-switch" role="group" aria-label="Режим чата">
-        <button type="button" data-mode="chat" aria-pressed="true">Чат</button>
-        <button type="button" data-mode="compare" aria-pressed="false">Сравнить ответы</button>
-      </div>
       <form id="form">
         <label class="sr-only" for="prompt">Сообщение</label>
         <textarea id="prompt" rows="2" maxlength="1600" placeholder="Напиши сообщение…" required></textarea>
         <div class="controls">
           <div class="selectors">
-            <label><span class="sr-only">Модель</span><select id="primary"><option value="cpu">Qwen2.5 0.5B</option><option value="gpu">Qwen2.5 1.5B · WebGPU</option></select></label>
-            <label id="style-field"><span class="sr-only">Стиль ответа</span><select id="style"><option value="balanced">Обычный стиль</option><option value="structured">В стиле ChatGPT</option><option value="detailed">В стиле Claude</option><option value="short">В стиле Gemini</option></select></label>
-            <label id="secondary-field" hidden><span class="sr-only">Вторая модель</span><select id="secondary"><option value="cpu">Qwen2.5 0.5B · кратко</option><option value="gpu">Qwen2.5 1.5B · WebGPU</option></select></label>
+            <label for="provider" class="sr-only">Провайдер</label>
+            <select id="provider" required><option value="">Загружаем API…</option></select>
+            <label class="fallback"><input id="fallback" type="checkbox" checked> Автопереключение</label>
           </div>
           <button id="send" type="submit">Отправить</button>
         </div>
       </form>
-      <p class="status" id="status" role="status">При первом запросе скачаются файлы выбранной модели. API-ключ не нужен.</p>
+      <p class="status" id="status" role="status">Загружаем список API…</p>
     </section>
   </main>
   <dialog id="server-dialog">
     <form id="server-form">
-      <h2>Подключить сервер</h2>
-      <label for="server-address">Адрес сервера</label>
-      <input id="server-address" type="url" value="http://127.0.0.1:8787" required>
-      <label for="server-token">Ключ доступа, если задан</label>
-      <input id="server-token" type="password" autocomplete="off">
-      <p id="server-status" role="status"></p>
-      <div class="server-actions"><button type="button" id="server-close">Закрыть</button><button type="submit" id="server-connect">Подключить</button></div>
+      <h2>API-ключи</h2>
+      <div id="provider-fields"></div>
+      <p id="server-status">Используй ключи проектов без платного тарифа и автопополнения. Ключи действуют до обновления страницы.</p>
+      <div class="server-actions"><button type="button" id="close">Закрыть</button><button type="submit">Сохранить</button></div>
     </form>
+  </dialog>
+  <dialog id="history-dialog">
+    <h2>История диалогов</h2>
+    <p id="account-status" role="status"></p>
+    <a class="account-login" id="google-login" href="/api/account/google" target="_top" hidden>Войти через Google</a>
+    <p id="hosted-history" hidden><a href="https://dialogroom-ai.warmtomato8.chatgpt.site/">Открыть облачную версию</a></p><div id="dialog-list"></div>
+    <div class="server-actions"><button type="button" id="logout" hidden>Выйти</button><button type="button" id="history-close">Закрыть</button></div>
   </dialog>
 </body>
 </html>
